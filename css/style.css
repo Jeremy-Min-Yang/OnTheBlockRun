@@ -1,0 +1,421 @@
+/* Plain look in onyx: dark grey panel, Helvetica / Arial, thin lines, soft off-white primary button. */
+:root {
+  color-scheme: dark;
+  --ink: #efefec;
+  --muted: #a4a7a9;
+  --line: #4a4e51;
+  --panel: #2a2c2e; /* onyx */
+  --raise: #36393b;
+  --acc: #e6e6e1; /* soft off-white: primary button, selected option */
+  --acc-ink: #1b1c1d;
+  /* history bars */
+  --great: #f2c94c;
+  --good: #6fcf97;
+  --slow: #f2994a;
+  --false: #eb5757;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+}
+
+button {
+  font: inherit;
+}
+
+/* ---------- full-screen layers: 3D canvas and overlays ---------- */
+
+#c {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* soft dark edge, like the edge of your vision */
+#vig {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 90% 92% at 50% 48%, transparent 62%, rgba(3, 6, 12, 0.4) 88%, rgba(3, 6, 12, 0.7) 100%);
+}
+
+/* red flash on a false start */
+#flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #ff3b30;
+  opacity: 0;
+}
+
+/* ---------- top bar ---------- */
+
+#top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  pointer-events: none;
+}
+
+/* label box so the title stays readable over the floodlit stadium */
+#brand {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 9px 12px;
+  font: 600 16px/1 var(--sans);
+  letter-spacing: 0.02em;
+}
+
+#brand span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.tb {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- buttons ---------- */
+
+.chip,
+.seg button {
+  pointer-events: auto;
+  background: var(--raise);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.chip:hover,
+.seg button:hover {
+  border-color: var(--muted);
+}
+
+/* primary: soft off-white with dark text */
+.btn {
+  background: var(--acc);
+  color: var(--acc-ink);
+  border: 0;
+  border-radius: 4px;
+  min-height: 42px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #d2d2cc;
+}
+
+.btn:focus-visible,
+.chip:focus-visible,
+.seg button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* ---------- big race caption ("Take your marks", "False start") ---------- */
+
+#cap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 28%;
+  text-align: center;
+  font: 600 clamp(30px, 5.5vw, 54px)/1.1 var(--sans);
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  padding: 0 16px;
+}
+
+#cap.on {
+  opacity: 1;
+}
+
+/* ---------- menu / result panel ---------- */
+
+#panel {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(540px, calc(100vw - 24px));
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 22px 24px;
+}
+
+#panel.hide {
+  display: none;
+}
+
+h1 {
+  font: 600 clamp(26px, 4.5vw, 32px)/1.15 var(--sans);
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+.lede {
+  max-width: 62ch;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+kbd {
+  font: 12px/1 var(--sans);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 2px 5px;
+  color: var(--ink);
+  background: var(--raise);
+}
+
+/* result times */
+.big {
+  font: 300 clamp(56px, 13vw, 88px)/1 var(--sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.big small {
+  font-size: 0.32em;
+  color: var(--muted);
+  margin-left: 4px;
+  letter-spacing: 0;
+}
+
+.big.alt {
+  color: var(--muted);
+}
+
+.big.bad {
+  font-size: clamp(40px, 9vw, 60px);
+  font-weight: 600;
+}
+
+.times {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.times .big {
+  font-size: clamp(48px, 11vw, 76px);
+}
+
+.lbl {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.verdict {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 10px 0 4px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+/* stats row and history bars */
+.stats {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats b {
+  display: block;
+  color: var(--ink);
+  font: 500 20px/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 48px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bars i {
+  flex: 1;
+  max-width: 28px;
+  border-radius: 2px 2px 0 0;
+  min-height: 3px;
+}
+
+.bars i.great { background: var(--great); }
+.bars i.good { background: var(--good); }
+.bars i.slow { background: var(--slow); }
+.bars i.fs { background: var(--false); }
+
+/* hover a bar to see that start's time */
+.bars i {
+  position: relative;
+  cursor: default;
+}
+
+.bars i:hover {
+  filter: brightness(1.15);
+}
+
+.bars i:hover::after {
+  content: attr(data-t);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--acc);
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* your best start gets a white cap */
+.bars i.best {
+  box-shadow: inset 0 3px 0 #fff;
+}
+
+.credits {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: #85898c;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.credits b {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* options: lane (segmented buttons) */
+.opts {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.opt[hidden] {
+  display: none;
+}
+
+.ol {
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 92px;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.seg button {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.seg button[aria-pressed='true'] {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+.seg .sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.seg .sw i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cap {
+    transition: none;
+  }
+}

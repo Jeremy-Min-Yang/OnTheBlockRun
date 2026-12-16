@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>On the blocks (Running)</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#2a2c2e">
+  <meta name="claude:search" content="A 3D reaction-time game seen through a sprinter's eyes in the starting blocks of a 100 m final in a floodlit stadium. Settle in on the starter's 'On your marks', hold still on 'Set', and go the instant the gun fires; moving early, or within 0.100 s of the gun, is a false start. Your reaction time goes up on the stadium screen against seven rivals. Like a sprint start reaction test or a track and field start simulator.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="vig"></div>
+  <div id="flash"></div>
+
+  <div id="top">
+    <div id="brand">On the blocks <span>· lane 4</span></div>
+    <div class="tb"><button class="chip" id="mute" type="button">Sound on</button></div>
+  </div>
+  <div id="cap"></div>
+  <div id="panel"><h1>On the blocks</h1><p class="lede">Setting up the track…</p></div>
+
+  <!-- three.js r128, hosted here so no visitor data goes to a third-party CDN -->
+  <script src="vendor/three.min.js"></script>
+
+  <!-- Classic scripts sharing one global scope. Order matters: each file uses what the files above it define. -->
+  <script src="js/core.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/stadium.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/runners.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
