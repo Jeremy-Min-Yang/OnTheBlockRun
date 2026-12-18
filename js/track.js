@@ -143,14 +143,15 @@ scene.add(floor);
 /* ---------------- starting blocks ----------------
    An aluminium rail along the lane with two angled pedals. Left foot on the front pedal (its foot 0.52 m behind
    the line), right foot on the rear pedal (0.83 m). Each face rises toward the runner at PEDAL_ANGLE and lies in
-   the plane y*cos(a) - z*sin(a) = c, fitted to the shoe soles of the marks / set poses in runners.js
-   (feetInBlocks), so the shoes rest on the faces without going into them. Change those feet and refit c. */
+   the plane y*cos(a) - z*sin(a) = c, fitted to the runner model's shoe soles (runner.glb) in the marks / set poses
+   of runners.js (feetInBlocks), 3 mm clear, so the shoes rest on the faces without going into them.
+   Change those feet or the model and refit c. */
 
 const alu = mat('#c3c9cf', { metalness: 0.85, roughness: 0.3 });
 const darkM = mat('#15191e', { roughness: 0.6, metalness: 0.2 });
 const padM = mat('#22262b', { roughness: 0.95 });
 const pedalCol = mat('#1e5fd2', { roughness: 0.4, metalness: 0.3 });
-const PEDALS = [{ x: -0.1, c: -0.3083 }, { x: 0.1, c: -0.5023 }]; // [front (left foot), rear (right foot)]
+const PEDALS = [{ x: -0.125, c: -0.302 }, { x: 0.125, c: -0.495 }]; // [front (left foot), rear (right foot)]
 const PEDAL_ANGLE = (38 * PI) / 180, PEDAL_LEN = 0.24; // face angle from the track, face length
 
 for (let l = 1; l <= NL; l++) {

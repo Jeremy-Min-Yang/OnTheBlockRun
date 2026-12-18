@@ -1,4 +1,5 @@
-/* Runners: sprinters built from smooth tubes and posed from joint positions every frame (no model file).
+/* Runners: sprinters posed from joint positions every frame. Each one wears the runner.glb model (see model.js),
+   whose bones are aimed along these joints; until it loads, or if it can't, they are built from smooth tubes.
 
    A pose is a set of joints in lane space (x across the lane from its centre, y up, z back from the start line):
    pelvis, chest (between the shoulders), head centre, and per side [left, right] the ankle, toe, wrist and fingertip.
@@ -6,8 +7,10 @@
    Fixed poses: stand, crouch (hands down), marks (rear knee down), set (hips up). Running is a procedural gait
    driven by distance covered, with speed from a standard sprint curve v(t) = vmax (1 - e^(-t/tau)). */
 
-const LEN = { th: 0.45, sh: 0.44, ua: 0.29, fa: 0.27, ft: 0.17, hand: 0.17, trunk: 0.5 };
-const HIPW = 0.095, SHW = 0.185;
+// segment lengths (m), measured from the bones of runner.glb: thigh, shin, upper arm, forearm, ankle to toe tip,
+// wrist to fingertip, hips to the shoulder line, shoulder line to the head centre
+const LEN = { th: 0.37, sh: 0.385, ua: 0.31, fa: 0.226, ft: 0.27, hand: 0.2, trunk: 0.545, neck: 0.214 };
+const HIPW = 0.094, SHW = 0.147; // half the hip and shoulder widths
 
 // [width, depth] radius profiles for each body part, see tubeGeo()
 const PR = {
@@ -50,15 +53,15 @@ function shiftJ(J, x, y, z) {
 /* ---------------- fixed poses (i = 0 left side at -x, 1 right side at +x) ---------------- */
 
 function standPose(J, z) {
-  J.pel.set(0, 0.97, z);
-  J.chest.set(0, 1.47, z + 0.01);
-  J.head.set(0, 1.67, z - 0.01);
+  J.pel.set(0, 0.84, z);
+  J.chest.set(0, 1.385, z + 0.01);
+  J.head.set(0, 1.6, z - 0.01);
   for (let i = 0; i < 2; i++) {
     const sx = i ? 1 : -1;
-    J.ank[i].set(sx * 0.11, 0.075, z + 0.04);
-    J.toe[i].set(sx * 0.125, 0.02, z - 0.12);
-    J.wri[i].set(sx * 0.24, 0.9, z + 0.02);
-    J.tip[i].set(sx * 0.245, 0.74, z);
+    J.ank[i].set(sx * 0.12, 0.075, z + 0.04);
+    J.toe[i].set(sx * 0.13, 0.02, z - 0.15);
+    J.wri[i].set(sx * 0.2, 0.84, z + 0.03);
+    J.tip[i].set(sx * 0.21, 0.64, z + 0.01);
   }
 }
 
@@ -66,17 +69,17 @@ function standPose(J, z) {
 function bridge(J) {
   for (let i = 0; i < 2; i++) {
     const sx = i ? 1 : -1;
-    J.wri[i].set(sx * 0.2, 0.165, 0.1);
-    J.tip[i].set(sx * 0.27, 0.012, 0.09);
+    J.wri[i].set(sx * 0.2, 0.2, 0.1); // a hand length (0.2) up from the fingertips
+    J.tip[i].set(sx * 0.27, 0.015, 0.09);
   }
 }
 
 // feet on the pedals of the block (see PEDALS in track.js): soles flat on the tilted faces
 function feetInBlocks(J) {
-  J.ank[0].set(-0.1, 0.2, 0.629);
-  J.toe[0].set(-0.1, 0.035, 0.5);
-  J.ank[1].set(0.1, 0.2, 0.949);
-  J.toe[1].set(0.1, 0.035, 0.82);
+  J.ank[0].set(-0.125, 0.2, 0.629);
+  J.toe[0].set(-0.125, 0.035, 0.5);
+  J.ank[1].set(0.125, 0.2, 0.949);
+  J.toe[1].set(0.125, 0.035, 0.82);
 }
 
 // squatting in front of the blocks with the hands down, feet wide of the pedals,
@@ -88,7 +91,7 @@ function crouchPose(J) {
   for (let i = 0; i < 2; i++) {
     const sx = i ? 1 : -1;
     J.ank[i].set(sx * BLOCK_STRADDLE, 0.075, 0.45);
-    J.toe[i].set(sx * (BLOCK_STRADDLE + 0.01), 0.02, 0.3);
+    J.toe[i].set(sx * (BLOCK_STRADDLE + 0.01), 0.02, 0.262); // foot at the model's flat-on-the-ground angle
   }
   bridge(J);
 }
@@ -96,7 +99,7 @@ function crouchPose(J) {
 // "On your marks": feet in the blocks, rear knee on the track, shoulders over the hands
 function marksPose(J, now = 0) {
   J.pel.set(0, 0.56, 0.52);
-  J.chest.set(0, 0.72 + Math.sin(now / 700) * 0.004, 0);
+  J.chest.set(0, 0.7 + Math.sin(now / 700) * 0.004, 0);
   J.head.set(0, 0.6, -0.14);
   feetInBlocks(J);
   bridge(J);
@@ -104,16 +107,15 @@ function marksPose(J, now = 0) {
 
 // "Set": hips up just above the shoulders, front knee about 90°, rear about 130°, shoulders ahead of the hands
 function setPose(J) {
-  J.pel.set(0, 0.8, 0.46);
+  J.pel.set(0, 0.77, 0.46);
   J.chest.set(0, 0.7, -0.03);
   J.head.set(0, 0.62, -0.22);
   feetInBlocks(J);
   bridge(J);
 }
 
-// standing, walking from z0 to z1 over dur ms
-// how far out each foot steps to clear the pedals (their outer edges are 0.165 m from the rail, a shoe is 0.09 m wide)
-const BLOCK_STRADDLE = 0.24;
+// how far out each foot steps to clear the pedals (their outer edges are 0.19 m from the rail, a shoe is 0.15 m wide)
+const BLOCK_STRADDLE = 0.29;
 
 // walk from z0 to z1, straddling the blocks once over them (behind z 1.5)
 function walkTo(z0, z1, dur) {
@@ -158,7 +160,7 @@ function gaitPose(J, ph, lean, v) {
   J.pel.set(0, 0, 0);
   J.chest.set(0, Math.cos(lean) * LEN.trunk, -Math.sin(lean) * LEN.trunk);
   const hl = lean * 0.6;
-  J.head.set(0, J.chest.y + Math.cos(hl) * 0.19, J.chest.z - Math.sin(hl) * 0.19);
+  J.head.set(0, J.chest.y + Math.cos(hl) * LEN.neck, J.chest.z - Math.sin(hl) * LEN.neck);
   for (let i = 0; i < 2; i++) {
     const sx = i ? 1 : -1, p = ph + i * 0.5, s = Math.sin(2 * PI * p);
     const q = (((p - 0.6) % 1) + 1) % 1; // 0 at toe-off, about .72 at touch-down
@@ -207,7 +209,7 @@ function makeRunner(lane, kit, o = {}) {
     g.add(me);
     return { me, H };
   };
-  const r = { lane, g, J: newJ(), tr: null, target: null, run: null, knee: [V(0, 0, 0), V(0, 0, 0)], elbow: [V(0, 0, 0), V(0, 0, 0)] };
+  const r = { lane, g, kit, J: newJ(), tr: null, target: null, run: null, knee: [V(0, 0, 0), V(0, 0, 0)], elbow: [V(0, 0, 0), V(0, 0, 0)] };
   r.torso = T(PR.torso, top, 0.5, { capK: 0.45, sq: 2.4, seg: Q.seg + 6 });
   r.hips = T(PR.hips, shorts, 0.16, { capK: 0.5 });
   r.neck = T(PR.neck, skin, 0.12);
@@ -294,7 +296,11 @@ const _up = V(0, 0, 0), _nd = V(0, 0, 0), _pa = V(0, 0, 0), _pb = V(0, 0, 0), _h
 const ZA = V(0, 0, 1);
 function solveAndPose(r) {
   const J = r.J;
+  // the torso is rigid: keep the chest LEN.trunk from the pelvis (the head moves with it)
   _up.subVectors(J.chest, J.pel).normalize();
+  _pa.copy(J.chest);
+  J.chest.copy(J.pel).addScaledVector(_up, LEN.trunk);
+  J.head.add(_pa.subVectors(J.chest, _pa));
   orient(r.hips.me, _pa.copy(J.pel).addScaledVector(_up, -0.06), _pb.copy(J.pel).addScaledVector(_up, 0.1), XA, r.hips.H);
   orient(r.torso.me, _pa.copy(J.pel).addScaledVector(_up, -0.02), _pb.copy(J.chest).addScaledVector(_up, 0.03), XA, r.torso.H);
   _nd.subVectors(J.head, J.chest).normalize();
@@ -333,6 +339,7 @@ function solveAndPose(r) {
     hs.position.set((w.x + J.tip[i].x) / 2, 0.004, (w.z + J.tip[i].z) / 2 + 0.01);
     hs.scale.set(0.22 * k + 0.05, 1, 0.16 * k + 0.04);
   }
+  if (r.mdl) poseModel(r);
   if (r.onPose) r.onPose(r);
 }
 
@@ -375,6 +382,50 @@ function runStep(r, now, dt) {
   else copyJ(r.J, GJ);
 }
 
+// A foot may not go behind the face of its pedal (PEDALS in track.js; left foot front pedal, right foot rear).
+// The toe, ankle, heel and three points along the sole each keep a clearance in front of the face plane: the shoe's thickness there, a little under
+// what the marks / set poses have, so feet already resting on the faces are never moved. If one would be behind,
+// the whole foot is pushed out along the face normal. Only points level with the pedal count, so a foot well behind
+// or beside the blocks is left alone.
+const PED_CA = Math.cos(PEDAL_ANGLE), PED_SA = Math.sin(PEDAL_ANGLE);
+const PED_CLEAR = [0.024, 0.074, 0.05, 0.044, 0.037, 0.031]; // toe, ankle, heel, sole 1/4, 1/2, 3/4 from heel to toe
+const _hl = V(0, 0, 0), _sd = V(0, 0, 0), _fd = V(0, 0, 0), _s1 = V(0, 0, 0), _s2 = V(0, 0, 0), _s3 = V(0, 0, 0);
+// With the model on, its real shoe is used instead (modelSole in model.js): every sole point keeps 3 mm.
+// Run after solveAndPose (it needs the knees). Returns true if a foot moved.
+function keepOffPedals(r) {
+  const J = r.J, knees = r.knee;
+  let moved = false;
+  for (let i = 0; i < 2; i++) {
+    const P = PEDALS[i];
+    const z0 = (0.012 * PED_CA - P.c) / PED_SA, a0 = 0.012 * PED_SA + z0 * PED_CA; // face bottom edge, along the face
+    let need = 0;
+    const test = (p, clear) => {
+      if (Math.abs(p.x - P.x) > 0.115) return;
+      const al = p.y * PED_SA + p.z * PED_CA, d = p.y * PED_CA - p.z * PED_SA - P.c;
+      if (al < a0 - 0.06 || al > a0 + PEDAL_LEN + 0.06 || d < -0.12) return;
+      need = Math.max(need, clear - d);
+    };
+    if (r.mdl) modelSole(r, i, (p) => test(p, 0.003));
+    else {
+      _sd.subVectors(J.ank[i], knees[i]).normalize(); // along the shin
+      _fd.subVectors(J.toe[i], J.ank[i]).normalize();
+      _hl.copy(J.ank[i]).addScaledVector(_sd, 0.045).addScaledVector(_fd, -0.06); // heel, as solveAndPose builds the shoe
+      _s1.lerpVectors(_hl, J.toe[i], 0.25);
+      _s2.lerpVectors(_hl, J.toe[i], 0.5);
+      _s3.lerpVectors(_hl, J.toe[i], 0.75);
+      [J.toe[i], J.ank[i], _hl, _s1, _s2, _s3].forEach((p, k) => test(p, PED_CLEAR[k]));
+    }
+    if (need > 0) {
+      for (const p of [J.ank[i], J.toe[i]]) {
+        p.y += need * PED_CA;
+        p.z -= need * PED_SA;
+      }
+      moved = true;
+    }
+  }
+  return moved;
+}
+
 function updateRunner(r, now, dt) {
   if (r.run) runStep(r, now, dt);
   else if (r.target) {
@@ -386,6 +437,7 @@ function updateRunner(r, now, dt) {
     } else copyJ(r.J, TJ);
   }
   solveAndPose(r);
+  if (keepOffPedals(r)) solveAndPose(r);
 }
 
 /* ---------------- the seven rivals ---------------- */

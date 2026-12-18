@@ -20,19 +20,23 @@ The folder is self-contained, so it can be deployed on its own (for example as a
 | `js/track.js` | Saved lane, track layout constants, the floor shader (lanes, lines, infield, hurdle marks), starting blocks, lane boxes, finish posts, trackside clock, trackside wall |
 | `js/stadium.js` | Night sky, stands swept round the oval, the crowd (bounce in the vertex shader), floodlight masts, big screen (`drawBoard`), lighting |
 | `js/effects.js` | Floodlight glow, camera flashes in the stands, blob shadows |
-| `js/runners.js` | Procedural sprinters: joint poses (stand, crouch, marks, set), two-bone IK, running gait, sprint speed curve, the 7 rivals |
+| `js/runners.js` | Sprinters as joints: poses (stand, crouch, marks, set), two-bone IK, running gait, sprint speed curve, keeping shoes off the pedals, the 7 rivals; built-in tube bodies until the model loads |
+| `js/model.js` | Loads `runner.glb`, dresses each runner in it with their kit colours, and aims its bones along the joints every frame |
 | `js/player.js` | Your body with detailed hands, and the camera at your eyes |
 | `js/audio.js` | Web Audio graph, crowd, start gun and recall, spikes, wind, starter's calls (recordings or browser speech) |
 | `js/game.js` | Race state machine, results and stats, menu / result panel, input, main loop, startup |
 | `favicon.svg` | Tab icon shared by the series |
 | `vendor/three.min.js` | three.js r128 (MIT), hosted locally so no third-party CDN sees visitors |
+| `vendor/GLTFLoader.js`, `vendor/SkeletonUtils.js` | three.js r128 add-ons (MIT) for loading and copying the model |
+| `runner.glb` | The runner model: low-poly, rigged, exported from `runner.blend` in Blender (glTF, deform bones only) |
 | `vercel.json` | Privacy and security headers for hosting on Vercel |
 | `sounds/crowd.mp3` | Looping crowd |
 | `sounds/gun.mp3` | Start gun: Sound Effect by u_62htdrvg4y from Pixabay (Pixabay Content License) |
+| `sounds/marks.mp3`, `sounds/set.mp3` | Starter's calls, cut from “On your marks, get set, go!” by onlysounds |
 
 ## Starter sounds
 
-The gun is a recording (`sounds/gun.mp3`). The starter's calls, "On your marks" and "Set", use your browser's speech voice. If a file is missing, the game falls back to a synthesized gun or the speech voice. To use recordings of the calls, add them to `sounds/` and add their names to `SLOTS` at the top of `js/audio.js`:
+The gun is a recording (`sounds/gun.mp3`). The starter's calls are recordings too, both cut from one clip, “On your marks, get set, go!” by onlysounds: "get set" is trimmed to just "Set", and its "go" is left out because the gun starts the race. If a file is missing, the game falls back to a synthesized gun or your browser's speech voice. The files are:
 
 - `marks.mp3`: the starter saying "On your marks"
 - `set.mp3`: the starter saying "Set"
@@ -43,8 +47,8 @@ The `js/` files are plain scripts that share one global scope, so their order in
 
 Race flow: `menu` → `prep` → `marks` (walk up, settle into the blocks) → `set` (hold still) → `go` (gun) → `ran` → `done`.
 
-The runners have no model file: each body is built from tubes and posed every frame from a handful of joints (pelvis, chest, head, ankles, toes, wrists, fingertips), with knees and elbows solved by IK. Speed follows `v(t) = vmax (1 − e^(−t/τ))`, which gives a realistic 100 m time of about 9.9 s.
+Every runner wears the same rigged model (`runner.glb`) in their own kit colours. Nothing is animated in the file: each frame the game poses a handful of joints (pelvis, chest, head, ankles, toes, wrists, fingertips), solves knees and elbows by IK, and aims the model's bones along them. The skeleton sizes in `js/runners.js` are the model's own. Your own view keeps detailed hands and hides your head. Speed follows `v(t) = vmax (1 − e^(−t/τ))`, which gives a realistic 100 m time of about 9.9 s.
 
 ## Privacy
 
-The game collects nothing. Your lane, mute setting and start history are saved only in your own browser (`localStorage`) and never leave your device. The page loads every file from this site, with no analytics, cookies, fonts or CDN requests to anyone else. The starter's calls use your browser's built-in speech voice.
+The game collects nothing. Your lane, mute setting and start history are saved only in your own browser (`localStorage`) and never leave your device. The page loads every file from this site, with no analytics, cookies, fonts or CDN requests to anyone else. If a starter recording is missing, the calls use your browser's built-in speech voice.

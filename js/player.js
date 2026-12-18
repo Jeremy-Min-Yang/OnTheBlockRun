@@ -97,15 +97,16 @@ for (const h of me.hands) me.g.add(h.hand);
 const _hf = V(0, 0, 0), _hb = V(0, 0, 0), _hbs = V(0, 0.3, -1).normalize(), _hx = V(0, 0, 0), _hm = new THREE.Matrix4();
 me.onPose = (r) => {
   for (let i = 0; i < 2; i++) {
-    const sx = i ? 1 : -1, H = r.hands[i], w = r.J.wri[i];
+    const sx = i ? 1 : -1, H = r.hands[i], w = r.mdl ? r.mdl.wri[i] : r.J.wri[i]; // on the model's wrist once it has loaded
     _hf.subVectors(r.J.tip[i], w).normalize();
-    const br = clamp(1 - (w.y - 0.16) / 0.3, 0, 1);
+    const br = clamp(1 - (w.y - 0.2) / 0.3, 0, 1);
     _hb.set(sx, 0, 0).lerp(_hbs, br);
     _hb.addScaledVector(_hf, -_hb.dot(_hf)).normalize();
     _hx.crossVectors(_hb, _hf);
     _hm.makeBasis(_hx, _hb, _hf);
     H.hand.quaternion.setFromRotationMatrix(_hm);
-    H.hand.position.copy(w);
+    // this hand reaches 0.17 m, the model's 0.2: in the bridge slide it down onto the track
+    H.hand.position.copy(w).addScaledVector(_hf, Math.max(0, w.distanceTo(r.J.tip[i]) - 0.17) * br);
     const curl = lerp(0.35, 0.12, br);
     for (const js of H.fingers) {
       js[0].rotation.x = curl * 0.5;

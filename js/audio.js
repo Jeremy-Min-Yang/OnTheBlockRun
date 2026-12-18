@@ -4,8 +4,8 @@
 
    Recorded starter sounds are optional. Drop these into sounds/ and they replace the built-in ones:
      gun.mp3    one starter-gun shot (else a synthesized shot)
-     marks.mp3  the starter saying "On your marks" (else the browser's speech voice; add 'marks' to SLOTS)
-     set.mp3    the starter saying "Set" (else the browser's speech voice; add 'set' to SLOTS)
+     marks.mp3  the starter saying "On your marks" (else the browser's speech voice)
+     set.mp3    the starter saying "Set" (else the browser's speech voice)
    Leading silence is skipped automatically, so the shot lands exactly when the reaction clock starts.
    Put each file's credit in SOUND_CREDITS so it shows on the menu.
 
@@ -19,10 +19,12 @@ try {
   muted = localStorage.getItem('otb-muted') === '1';
 } catch (e) {}
 
-// loaded from sounds/<name>.mp3; add 'marks' and/or 'set' here once you have those recordings
-const SLOTS = ['crowd', 'gun'];
+// loaded from sounds/<name>.mp3
+const SLOTS = ['crowd', 'gun', 'marks', 'set'];
+// marks.mp3 and set.mp3 are both cut from this one recording ("get set" trimmed to "set", its "go" left out)
+const CALLS_CREDIT = '“On your marks, get set, go!” by onlysounds';
 // credit line for each recording you add, shown on the menu, e.g. '“Starter pistol” by Name, via Freesound (CC BY 4.0)'
-const SOUND_CREDITS = { gun: 'Sound Effect by u_62htdrvg4y from Pixabay', marks: '', set: '' };
+const SOUND_CREDITS = { gun: 'Sound Effect by u_62htdrvg4y from Pixabay', marks: CALLS_CREDIT, set: CALLS_CREDIT };
 const raw = {}, bufs = {}; // raw = fetched bytes, bufs = decoded AudioBuffers
 const spans = {}; // {s, e}: first and last audible second of each recording
 let crowdSrc = null, callNode = null;
