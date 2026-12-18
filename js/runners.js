@@ -73,21 +73,22 @@ function bridge(J) {
 
 // feet on the pedals of the block (see PEDALS in track.js): soles flat on the tilted faces
 function feetInBlocks(J) {
-  J.ank[0].set(-0.1, 0.17, 0.66);
+  J.ank[0].set(-0.1, 0.2, 0.629);
   J.toe[0].set(-0.1, 0.035, 0.5);
-  J.ank[1].set(0.1, 0.17, 0.98);
+  J.ank[1].set(0.1, 0.2, 0.949);
   J.toe[1].set(0.1, 0.035, 0.82);
 }
 
-// squatting in front of the blocks with the hands down
+// squatting in front of the blocks with the hands down, feet wide of the pedals,
+// so that marksPose then backs each foot onto its pedal face from the front
 function crouchPose(J) {
-  J.pel.set(0, 0.5, 0.82);
-  J.chest.set(0, 0.66, 0.35);
-  J.head.set(0, 0.7, 0.16);
+  J.pel.set(0, 0.5, 0.7);
+  J.chest.set(0, 0.66, 0.31);
+  J.head.set(0, 0.7, 0.13);
   for (let i = 0; i < 2; i++) {
     const sx = i ? 1 : -1;
-    J.ank[i].set(sx * 0.11, 0.075, 0.84);
-    J.toe[i].set(sx * 0.12, 0.02, 0.69);
+    J.ank[i].set(sx * BLOCK_STRADDLE, 0.075, 0.45);
+    J.toe[i].set(sx * (BLOCK_STRADDLE + 0.01), 0.02, 0.3);
   }
   bridge(J);
 }
@@ -111,11 +112,21 @@ function setPose(J) {
 }
 
 // standing, walking from z0 to z1 over dur ms
+// how far out each foot steps to clear the pedals (their outer edges are 0.165 m from the rail, a shoe is 0.09 m wide)
+const BLOCK_STRADDLE = 0.24;
+
+// walk from z0 to z1, straddling the blocks once over them (behind z 1.5)
 function walkTo(z0, z1, dur) {
   const t0 = performance.now();
   return (J, now) => {
-    const p = clamp((now - t0) / dur, 0, 1), k = Math.min(1, Math.sin(PI * p) * 3);
-    standPose(J, lerp(z0, z1, smooth(p)));
+    const p = clamp((now - t0) / dur, 0, 1), k = Math.min(1, Math.sin(PI * p) * 3), z = lerp(z0, z1, smooth(p));
+    standPose(J, z);
+    const wide = smooth(clamp((1.9 - z) / 0.4, 0, 1));
+    for (let i = 0; i < 2; i++) {
+      const sx = i ? 1 : -1;
+      J.ank[i].x += sx * (BLOCK_STRADDLE - 0.11) * wide;
+      J.toe[i].x += sx * (BLOCK_STRADDLE - 0.125) * wide;
+    }
     if (p >= 1) return;
     const ph = ((now - t0) / 1000) * 1.9 * 2 * PI;
     for (let i = 0; i < 2; i++) {

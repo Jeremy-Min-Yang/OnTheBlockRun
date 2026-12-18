@@ -17,7 +17,7 @@ The folder is self-contained, so it can be deployed on its own (for example as a
 | `index.html` | Page markup and the script load order |
 | `css/style.css` | Vignette, caption, menu and result panel (same look as the swim game) |
 | `js/core.js` | Math helpers, renderer, scene, camera, `box` / `bar` / `tubeGeo` / `orient` geometry helpers |
-| `js/track.js` | Saved lane, track layout constants, the floor shader (lanes, lines, infield, hurdle marks), starting blocks, lane boxes, finish posts, trackside clock, ad boards |
+| `js/track.js` | Saved lane, track layout constants, the floor shader (lanes, lines, infield, hurdle marks), starting blocks, lane boxes, finish posts, trackside clock, trackside wall |
 | `js/stadium.js` | Night sky, stands swept round the oval, the crowd (bounce in the vertex shader), floodlight masts, big screen (`drawBoard`), lighting |
 | `js/effects.js` | Floodlight glow, camera flashes in the stands, blob shadows |
 | `js/runners.js` | Procedural sprinters: joint poses (stand, crouch, marks, set), two-bone IK, running gait, sprint speed curve, the 7 rivals |

@@ -1,5 +1,5 @@
 /* Track: saved options (lane), the stadium floor (track, lines, infield) drawn by one shader, painted lane numbers,
-   starting blocks, lane number boxes, finish posts, the trackside clock and the advertising boards. */
+   starting blocks, lane number boxes, finish posts, the trackside clock and the trackside wall. */
 
 /* ---------------- options, kept between visits ---------------- */
 
@@ -141,14 +141,17 @@ scene.add(floor);
 }
 
 /* ---------------- starting blocks ----------------
-   An aluminium rail along the lane with two angled pedals. Left foot on the front pedal (its face 0.5 m behind
-   the line), right foot on the rear pedal (0.8 m). These spots match the marks / set poses in runners.js. */
+   An aluminium rail along the lane with two angled pedals. Left foot on the front pedal (its foot 0.52 m behind
+   the line), right foot on the rear pedal (0.83 m). Each face rises toward the runner at PEDAL_ANGLE and lies in
+   the plane y*cos(a) - z*sin(a) = c, fitted to the shoe soles of the marks / set poses in runners.js
+   (feetInBlocks), so the shoes rest on the faces without going into them. Change those feet and refit c. */
 
 const alu = mat('#c3c9cf', { metalness: 0.85, roughness: 0.3 });
 const darkM = mat('#15191e', { roughness: 0.6, metalness: 0.2 });
 const padM = mat('#22262b', { roughness: 0.95 });
 const pedalCol = mat('#1e5fd2', { roughness: 0.4, metalness: 0.3 });
-const PEDALS = [{ x: -0.1, z: 0.52 }, { x: 0.1, z: 0.84 }]; // [front (left foot), rear (right foot)]
+const PEDALS = [{ x: -0.1, c: -0.3083 }, { x: 0.1, c: -0.5023 }]; // [front (left foot), rear (right foot)]
+const PEDAL_ANGLE = (38 * PI) / 180, PEDAL_LEN = 0.24; // face angle from the track, face length
 
 for (let l = 1; l <= NL; l++) {
   const g = new THREE.Group();
@@ -156,14 +159,20 @@ for (let l = 1; l <= NL; l++) {
   scene.add(g);
   box(0.075, 0.035, 0.95, alu, 0, 0.0175, 0.78, g); // rail
   for (const z of [0.36, 1.2]) box(0.16, 0.012, 0.05, darkM, 0, 0.006, z, g); // spike plates
+  const ca = Math.cos(PEDAL_ANGLE), sa = Math.sin(PEDAL_ANGLE);
   for (const P of PEDALS) {
+    // origin on the face plane at its bottom edge; local +y runs up the face toward the runner, local -z faces the foot
+    const y0 = 0.012, z0 = (y0 * ca - P.c) / sa;
     const pg = new THREE.Group();
-    pg.position.set(P.x, 0.035, P.z);
-    pg.rotation.x = -0.85; // face tilted back toward the runner
+    pg.position.set(P.x, y0, z0);
+    pg.rotation.x = PI / 2 - PEDAL_ANGLE;
     g.add(pg);
-    box(0.13, 0.2, 0.025, pedalCol, 0, 0.1, 0, pg);
-    box(0.115, 0.18, 0.012, padM, 0, 0.1, 0.017, pg); // rubber face
-    box(Math.abs(P.x) * 2, 0.03, 0.05, alu, -P.x / 2, 0.01, 0.02, pg); // arm out to the rail
+    box(0.115, PEDAL_LEN, 0.012, padM, 0, PEDAL_LEN / 2, 0.006, pg); // rubber face, its surface on the plane
+    box(0.13, PEDAL_LEN, 0.025, pedalCol, 0, PEDAL_LEN / 2, 0.0245, pg);
+    // prop from the top of the pedal down to the track, and an arm along the track to the rail
+    const yt = y0 + PEDAL_LEN * sa - 0.037 * ca, zt = z0 + PEDAL_LEN * ca + 0.037 * sa;
+    bar([P.x, 0, zt + 0.03], [P.x, yt, zt], 0.012, alu, g);
+    box(Math.abs(P.x), 0.025, 0.05, alu, P.x / 2, 0.0125, zt + 0.01, g);
   }
   // false-start sensor box and its speaker at the back of the rail, cable off to the side
   box(0.12, 0.08, 0.14, darkM, 0, 0.04, 1.32, g);
@@ -243,31 +252,10 @@ drawClock('0.00');
   bar([x, 0, z], [x, 1.7, z], 0.06, darkM, scene);
 }
 
-/* ---------------- advertising boards along the home straight (outer side) ---------------- */
+/* ---------------- plain trackside wall along the home straight (outer side) ---------------- */
 
 {
-  const t = canvasTex(1024, 64, (g, w, h) => {
-    const segs = [['#0c2f55', '#ffd400', 'ON THE BLOCKS'], ['#1b1d20', '#ffffff', '100 m · FINAL'], ['#ffd400', '#0c2f55', 'REACT TO THE GUN']];
-    const sw = w / segs.length;
-    segs.forEach(([bg, fg, txt], i) => {
-      g.fillStyle = bg;
-      g.fillRect(i * sw, 0, sw, h);
-      g.fillStyle = fg;
-      g.font = '700 38px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(txt, i * sw + sw / 2, h / 2 + 2);
-    });
-  });
-  t.wrapS = THREE.RepeatWrapping;
   const L = Z_BEND - Z_FIN - 2;
-  t.repeat.set(L / 14, 1);
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(L, 0.9),
-    new THREE.MeshStandardMaterial({ map: t, emissive: lin('#ffffff'), emissiveMap: t, emissiveIntensity: 0.9, roughness: 0.5 })
-  );
-  m.rotation.y = -PI / 2;
-  m.position.set(CX + D0 - 1.2, 0.5, (Z_FIN + Z_BEND) / 2);
-  scene.add(m);
   box(0.1, 1, L, darkM, CX + D0 - 1.13, 0.5, (Z_FIN + Z_BEND) / 2);
 }
+

@@ -104,7 +104,7 @@ function resetScene() {
 
 // walk up, crouch, back into the blocks, settle. d = delay in ms
 function intoBlocks(r, d) {
-  at(d, () => goPose(r, walkTo(r.J.pel.z, 0.9, 1000), 0));
+  at(d, () => goPose(r, walkTo(r.J.pel.z, 0.6, 1000), 0));
   at(d + 1000, () => goPose(r, crouchPose, 850));
   at(d + 1850, () => goPose(r, marksPose, 1000));
 }
